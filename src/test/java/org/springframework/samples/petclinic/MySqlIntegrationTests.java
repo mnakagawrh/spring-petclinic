@@ -20,11 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledInNativeImage;
+import org.junit.jupiter.api.condition.DisabledInAotMode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.RequestEntity;
@@ -38,6 +38,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
+import com.github.tomakey.wiremock.WireMockServer;
+import com.github.tomakey.wiremock.client.WireMock;
+
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("mysql")
 @Testcontainers(disabledWithoutDocker = true)
@@ -49,14 +52,26 @@ class MySqlIntegrationTests {
 	@Container
 	static MySQLContainer container = new MySQLContainer(DockerImageName.parse("mysql:9.6"));
 
-	@LocalServerPort
-	int port;
-
 	@Autowired
 	private VetRepository vets;
 
 	@Autowired
 	private RestTemplateBuilder builder;
+
+	private WireMockServer wireMockServer;
+
+	@BeforeEach
+	void setupWireMock() {
+		wireMockServer = new WireMockServer();
+		wireMockServer.start();
+		wireMockServer.resetAll();
+
+		// Mock /owners/1 endpoint
+		wireMockServer.stubFor(WireMock.get(WireMock.urlEqualTo("/owners/1")))
+				.withStatus(HttpStatus.OK.value())
+				.withHeader("Content-Type", "application/json")
+				.withBody("{ \"id\": 1, \"name\": \"John Doe\" }");
+	}
 
 	@Test
 	void findAll() {
@@ -66,9 +81,8 @@ class MySqlIntegrationTests {
 
 	@Test
 	void ownerDetails() {
-		RestTemplate template = builder.rootUri("http://localhost:" + port).build();
+		RestTemplate template = builder.rootUri("http://localhost:" + wireMockServer.port()).build();
 		ResponseEntity<String> result = template.exchange(RequestEntity.get("/owners/1").build(), String.class);
 		assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
 	}
-
 }

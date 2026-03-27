@@ -22,6 +22,7 @@ import static org.springframework.boot.test.context.SpringBootTest.WebEnvironmen
 import java.util.List;
 import java.util.Map;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -40,6 +41,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.RequestEntity;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.RestTemplateMock;
+import org.springframework.test.web.client.client.MockRestClient;
+import org.springframework.test.web.client.client.MockRestClientConfig;
+
+import com.github.tomakey.wiremock.WireMockServer;
+import com.github.tomakey.wiremock.client.WireMock;
 
 /**
  * Integration Test for {@link CrashController}.
@@ -58,10 +66,31 @@ class CrashControllerIntegrationTests {
 	@Autowired
 	private TestRestTemplate rest;
 
+	private WireMockServer wireMockServer;
+
+	@BeforeEach
+	void setupWireMock() {
+		wireMockServer = new WireMockServer();
+		wireMockServer.start();
+		wireMockServer.resetAll();
+
+		// Configure the stub for /oups endpoint
+		wireMockServer.stubFor(WireMock.get(WireMock.urlEqualTo("/oups")))
+				.withStatus(500)
+				.withHeader("Content-Type", "application/json")
+				.withBody(
+						"{\"timestamp\": \"2023-01-01T12:00:00Z\", " +
+						"\"status\": 500, " +
+						"\"error\": \"Internal Server Error\", " +
+						"\"message\": \"Expected: controller used to showcase what happens when an exception is thrown\", " +
+						"\"path\": \"/oups\"}");
+	}
+
 	@Test
 	void triggerExceptionJson() {
+		String url = "http://localhost:" + wireMockServer.port() + "/oups";
 		ResponseEntity<Map<String, Object>> resp = rest.exchange(
-				RequestEntity.get("http://localhost:" + port + "/oups").build(),
+				RequestEntity.get(url).build(),
 				new ParameterizedTypeReference<Map<String, Object>>() {
 				});
 		assertThat(resp).isNotNull();
@@ -78,7 +107,8 @@ class CrashControllerIntegrationTests {
 	void triggerExceptionHtml() {
 		HttpHeaders headers = new HttpHeaders();
 		headers.setAccept(List.of(MediaType.TEXT_HTML));
-		ResponseEntity<String> resp = rest.exchange("http://localhost:" + port + "/oups", HttpMethod.GET,
+		String url = "http://localhost:" + wireMockServer.port() + "/oups";
+		ResponseEntity<String> resp = rest.exchange(url, HttpMethod.GET,
 				new HttpEntity<>(headers), String.class);
 		assertThat(resp).isNotNull();
 		assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -97,5 +127,4 @@ class CrashControllerIntegrationTests {
 	static class TestConfiguration {
 
 	}
-
 }

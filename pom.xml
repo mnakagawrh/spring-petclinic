@@ -3,9 +3,9 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>org.springframework.boot</groupId>
-    <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.0.3</version>
+    <groupId>io.quarkus</groupId>
+    <artifactId>quarkus-bom</artifactId>
+    <version>3.8.0</version>
   </parent>
 
   <groupId>org.springframework.samples</groupId>
@@ -110,12 +110,6 @@
       <artifactId>font-awesome</artifactId>
       <version>${webjars-font-awesome.version}</version>
       <scope>runtime</scope>
-    </dependency>
-
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-devtools</artifactId>
-      <optional>true</optional>
     </dependency>
 
     <dependency>
@@ -233,23 +227,16 @@
         <artifactId>native-maven-plugin</artifactId>
       </plugin>
       <plugin>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-maven-plugin</artifactId>
+        <groupId>org.quarkus</groupId>
+        <artifactId>quarkus-maven-plugin</artifactId>
         <executions>
           <execution>
-            <!-- Spring Boot Actuator displays build-related information
-              if a META-INF/build-info.properties file is present -->
             <goals>
-              <goal>build-info</goal>
+              <goal>build</goal>
+              <goal>generate-code</goal>
+              <goal>generate-exascale-code</goal>
+              <goal>generate-uber-jar</goal>
             </goals>
-            <configuration>
-              <additionalProperties>
-                <encoding.source>${project.build.sourceEncoding}</encoding.source>
-                <encoding.reporting>${project.reporting.outputEncoding}</encoding.reporting>
-                <java.source>${java.version}</java.source>
-                <java.target>${java.version}</java.target>
-              </additionalProperties>
-            </configuration>
           </execution>
         </executions>
       </plugin>
@@ -273,8 +260,8 @@
         </executions>
       </plugin>
 
-      <!-- Spring Boot Actuator displays build-related information if a git.properties file is
-      present at the classpath -->
+      <!-- Spring Boot Actuator displays build-related information
+      if a git.properties file is present at the classpath -->
       <plugin>
         <groupId>io.github.git-commit-id</groupId>
         <artifactId>git-commit-id-maven-plugin</artifactId>
@@ -384,11 +371,14 @@
                     </pluginExecution>
                     <pluginExecution>
                       <pluginExecutionFilter>
-                        <groupId>org.springframework.boot</groupId>
-                        <artifactId>spring-boot-maven-plugin</artifactId>
+                        <groupId>org.quarkus</groupId>
+                        <artifactId>quarkus-maven-plugin</artifactId>
                         <versionRange>[1,)</versionRange>
                         <goals>
-                          <goal>build-info</goal>
+                          <goal>build</goal>
+                          <goal>generate-code</goal>
+                          <goal>generate-exascale-code</goal>
+                          <goal>generate-uber-jar</goal>
                         </goals>
                       </pluginExecutionFilter>
                       <action>

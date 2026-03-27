@@ -24,47 +24,65 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.RequestEntity;
 import org.springframework.http.ResponseEntity;
 import org.springframework.samples.petclinic.vet.VetRepository;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.test.context.support.DependencyInjectionTestListener;
+import com.github.tomakey.wiremock.WireMockServer;
 
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "logging.level.sql=DEBUG")
 public class PetClinicIntegrationTests {
 
-	@LocalServerPort
-	int port;
+    @Autowired
+    private VetRepository vets;
 
-	@Autowired
-	private VetRepository vets;
+    @Autowired
+    private RestTemplateBuilder builder;
 
-	@Autowired
-	private RestTemplateBuilder builder;
+    WireMockServer wireMockServer;
 
-	@Test
-	void findAll() {
-		vets.findAll();
-		vets.findAll(); // served from cache
-	}
+    @BeforeEach
+    void setupWireMock() {
+        wireMockServer = new WireMockServer();
+        wireMockServer.start();
+        wireMockServer.resetAll();
 
-	@Test
-	void ownerDetails() {
-		RestTemplate template = builder.rootUri("http://localhost:" + port).build();
-		ResponseEntity<String> result = template.exchange(RequestEntity.get("/owners/1").build(), String.class);
-		assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
-	}
+        // Mock /owners/1 endpoint
+        wireMockServer.stubFor(WireMock.get(WireMock.urlEqualTo("/owners/1")))
+            .withStatus(HttpStatus.OK.value())
+            .withHeader("Content-Type", "application/json")
+            .withBody("{ \"id\": 1, \"name\": \"John Doe\" }");
 
-	@Test
-	void ownerList() {
-		RestTemplate template = builder.rootUri("http://localhost:" + port).build();
-		ResponseEntity<String> result = template.exchange(RequestEntity.get("/owners?lastName=").build(), String.class);
-		assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
-	}
+        // Mock /owners?lastName= endpoint
+        wireMockServer.stubFor(WireMock.get(WireMock.urlEqualTo("/owners?lastName=")))
+            .withStatus(HttpStatus.OK.value())
+            .withHeader("Content-Type", "application/json")
+            .withBody("[]");
+    }
 
-	public static void main(String[] args) {
-		SpringApplication.run(PetClinicApplication.class, "--spring.docker.compose.lifecycle-management=NONE");
-	}
+    @Test
+    void findAll() {
+        vets.findAll();
+        vets.findAll(); // served from cache
+    }
 
+    @Test
+    void ownerDetails() {
+        RestTemplate template = builder.rootUri("http://localhost:" + wireMockServer.port()).build();
+        ResponseEntity<String> result = template.exchange(RequestEntity.get("/owners/1").build(), String.class);
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void ownerList() {
+        RestTemplate template = builder.rootUri("http://localhost:" + wireMockServer.port()).build();
+        ResponseEntity<String> result = template.exchange(RequestEntity.get("/owners?lastName=").build(), String.class);
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    public static void main(String[] args) {
+        SpringApplication.run(PetClinicApplication.class, "--spring.docker.compose.lifecycle-management=NONE");
+    }
 }

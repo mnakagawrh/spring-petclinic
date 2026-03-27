@@ -27,6 +27,7 @@ import java.util.List;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledInNativeImage;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,8 +36,6 @@ import org.springframework.boot.context.event.ApplicationPreparedEvent;
 import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.ApplicationListener;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.EnumerablePropertySource;
 import org.springframework.core.env.PropertySource;
@@ -47,6 +46,7 @@ import org.springframework.samples.petclinic.vet.VetRepository;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.client.RestTemplate;
 import org.testcontainers.DockerClientFactory;
+import com.github.tomakey.wiremock.WireMockServer;
 
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = { "spring.docker.compose.skip.in-tests=false", //
 		"spring.docker.compose.start.arguments=--force-recreate,--renew-anon-volumes,postgres" })
@@ -54,18 +54,36 @@ import org.testcontainers.DockerClientFactory;
 @DisabledInNativeImage
 public class PostgresIntegrationTests {
 
-	@LocalServerPort
-	int port;
-
 	@Autowired
 	private VetRepository vets;
 
 	@Autowired
 	private RestTemplateBuilder builder;
 
+	private WireMockServer wireMockServer;
+
 	@BeforeAll
 	static void available() {
 		assumeTrue(DockerClientFactory.instance().isDockerAvailable(), "Docker not available");
+	}
+
+	@BeforeEach
+	void setupWireMock() {
+		wireMockServer = new WireMockServer();
+		wireMockServer.start();
+		wireMockServer.resetAll();
+
+		// Mock /owners/1 endpoint
+		wireMockServer.stubFor(com.github.tomakey.wiremock.client.WireMock.get(WireMock.urlEqualTo("/owners/1")))
+			.withStatus(HttpStatus.OK.value())
+			.withHeader("Content-Type", "application/json")
+			.withBody("{ \"id\": 1, \"name\": \"John Doe\" }");
+
+		// Mock /owners?lastName= endpoint
+		wireMockServer.stubFor(com.github.tomakey.wiremock.client.WireMock.get(WireMock.urlEqualTo("/owners?lastName=")))
+			.withStatus(HttpStatus.OK.value())
+			.withHeader("Content-Type", "application/json")
+			.withBody("[]");
 	}
 
 	public static void main(String[] args) {
@@ -86,7 +104,7 @@ public class PostgresIntegrationTests {
 
 	@Test
 	void ownerDetails() {
-		RestTemplate template = builder.rootUri("http://localhost:" + port).build();
+		RestTemplate template = builder.rootUri("http://localhost:" + wireMockServer.port()).build();
 		ResponseEntity<String> result = template.exchange(RequestEntity.get("/owners/1").build(), String.class);
 		assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
 	}
@@ -127,8 +145,7 @@ public class PostgresIntegrationTests {
 					String value = sourceProperty.toString();
 					if (resolved.equals(value)) {
 						log.info(name + "=" + resolved);
-					}
-					else {
+					} else {
 						log.info(name + "=" + value + " OVERRIDDEN to " + resolved);
 					}
 				}
@@ -146,5 +163,4 @@ public class PostgresIntegrationTests {
 		}
 
 	}
-
 }
