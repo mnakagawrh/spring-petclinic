@@ -18,17 +18,18 @@ package org.springframework.samples.petclinic.owner;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.stereotype.Controller;
-import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.WebDataBinder;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.InitBinder;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-
+import jakarta.inject.Inject;
 import jakarta.validation.Valid;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Response;
+
+import org.springframework.samples.petclinic.Pet;
+import org.springframework.samples.petclinic.Visit;
 
 /**
  * @author Juergen Hoeller
@@ -38,67 +39,53 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  * @author Dave Syer
  * @author Wick Dynex
  */
-@Controller
+@Path("/owners/{ownerId}/pets/{petId}/visits")
 class VisitController {
 
-	private final OwnerRepository owners;
+    @Inject
+    OwnerRepository owners;
 
-	public VisitController(OwnerRepository owners) {
-		this.owners = owners;
-	}
+    @GET
+    @Path("/new")
+    @Produces("text/html")
+    public Response initNewVisitForm(@PathParam("ownerId") int ownerId, @PathParam("petId") int petId) {
+        Optional<Owner> optionalOwner = owners.findById(ownerId);
+        Owner owner = optionalOwner.orElseThrow(() -> new IllegalArgumentException(
+                "Owner not found with id: " + ownerId + ". Please ensure the ID is correct "));
 
-	@InitBinder
-	public void setAllowedFields(WebDataBinder dataBinder) {
-		dataBinder.setDisallowedFields("id");
-	}
+        Pet pet = owner.getPet(petId);
+        if (pet == null) {
+            throw new IllegalArgumentException(
+                    "Pet with id " + petId + " not found for owner with id " + ownerId + ".");
+        }
 
-	/**
-	 * Called before each and every @RequestMapping annotated method. 2 goals: - Make sure
-	 * we always have fresh data - Since we do not use the session scope, make sure that
-	 * Pet object always has an id (Even though id is not part of the form fields)
-	 * @param petId
-	 * @return Pet
-	 */
-	@ModelAttribute("visit")
-	public Visit loadPetWithVisit(@PathVariable("ownerId") int ownerId, @PathVariable("petId") int petId,
-			Map<String, Object> model) {
-		Optional<Owner> optionalOwner = owners.findById(ownerId);
-		Owner owner = optionalOwner.orElseThrow(() -> new IllegalArgumentException(
-				"Owner not found with id: " + ownerId + ". Please ensure the ID is correct "));
+        Visit visit = new Visit();
+        pet.addVisit(visit);
 
-		Pet pet = owner.getPet(petId);
-		if (pet == null) {
-			throw new IllegalArgumentException(
-					"Pet with id " + petId + " not found for owner with id " + ownerId + ".");
-		}
-		model.put("pet", pet);
-		model.put("owner", owner);
+        // Assuming a template engine like thymeleaf or freemarker is used
+        // to render the createOrUpdateVisitForm
+        return Response.ok("pets/createOrUpdateVisitForm").build();
+    }
 
-		Visit visit = new Visit();
-		pet.addVisit(visit);
-		return visit;
-	}
+    @POST
+    @Path("/new")
+    @Consumes("application/x-www-form-urlencoded")
+    @Produces("text/html")
+    public Response processNewVisitForm(@PathParam("ownerId") int ownerId, @PathParam("petId") int petId, @Valid Visit visit) {
+        Optional<Owner> optionalOwner = owners.findById(ownerId);
+        Owner owner = optionalOwner.orElseThrow(() -> new IllegalArgumentException(
+                "Owner not found with id: " + ownerId + ". Please ensure the ID is correct "));
 
-	// Spring MVC calls method loadPetWithVisit(...) before initNewVisitForm is
-	// called
-	@GetMapping("/owners/{ownerId}/pets/{petId}/visits/new")
-	public String initNewVisitForm() {
-		return "pets/createOrUpdateVisitForm";
-	}
+        Pet pet = owner.getPet(petId);
+        if (pet == null) {
+            throw new IllegalArgumentException(
+                    "Pet with id " + petId + " not found for owner with id " + ownerId + ".");
+        }
 
-	// Spring MVC calls method loadPetWithVisit(...) before processNewVisitForm is
-	// called
-	@PostMapping("/owners/{ownerId}/pets/{petId}/visits/new")
-	public String processNewVisitForm(@ModelAttribute Owner owner, @PathVariable int petId, @Valid Visit visit,
-			BindingResult result, RedirectAttributes redirectAttributes) {
-		if (result.hasErrors()) {
-			return "pets/createOrUpdateVisitForm";
-		}
+        owner.addVisit(petId, visit);
+        this.owners.save(owner);
 
-		owner.addVisit(petId, visit);
-		this.owners.save(owner);
-		redirectAttributes.addFlashAttribute("message", "Your visit has been booked");
-		return "redirect:/owners/{ownerId}";
-	}
-
+        // Assuming a redirect to a success page
+        return Response.seeOther(Response.uri("/owners/" + ownerId)).build();
+    }
 }
