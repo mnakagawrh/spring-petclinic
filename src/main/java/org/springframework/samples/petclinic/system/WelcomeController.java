@@ -16,15 +16,21 @@
 
 package org.springframework.samples.petclinic.system;
 
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.GetMapping;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.core.Application;
+import io.quarkus.qute.Template;
+import jakarta.inject.Inject;
+import jakarta.enterprise.context.ApplicationScoped;
 
-@Controller
+@ApplicationScoped
+@Path("/")
 class WelcomeController {
 
-	@GetMapping("/")
-	public String welcome() {
-		return "welcome";
-	}
+    @GET
+    @Path("/")
+    public TemplateInstance welcome(@Inject Template template) {
+        return template.data().instance();
+    }
 
 }

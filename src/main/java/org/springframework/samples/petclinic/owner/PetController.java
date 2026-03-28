@@ -15,168 +15,160 @@
  */
 package org.springframework.samples.petclinic.owner;
 
-import java.time.LocalDate;
+import jakarta.persistence.PersistenceContext;
+import jakarta.validation.Valid;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.UriBuilder;
+import org.springframework.samples.petclinic.owner.OwnerRepository;
+import org.springframework.samples.petclinic.owner.PetTypeRepository;
+
 import java.util.Collection;
 import java.util.Objects;
 import java.util.Optional;
 
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.ModelMap;
-import org.springframework.util.Assert;
-import org.springframework.util.StringUtils;
-import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.WebDataBinder;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.InitBinder;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import io.quarkus.qute.TemplateInstance;
 
-import jakarta.validation.Valid;
+@ApplicationScoped
+@Path("/owners/{ownerId}/pets")
+public class PetController {
 
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+    private static final String VIEWS_PETS_CREATE_OR_UPDATE_FORM = "pets/createOrUpdatePetForm";
 
-/**
- * @author Juergen Hoeller
- * @author Ken Krebs
- * @author Arjen Poutsma
- * @author Wick Dynex
- */
-@Controller
-@RequestMapping("/owners/{ownerId}")
-class PetController {
+    @PersistenceContext
+    private OwnerRepository owners;
 
-	private static final String VIEWS_PETS_CREATE_OR_UPDATE_FORM = "pets/createOrUpdatePetForm";
+    @PersistenceContext
+    private PetTypeRepository types;
 
-	private final OwnerRepository owners;
+    public PetController(OwnerRepository owners, PetTypeRepository types) {
+        this.owners = owners;
+        this.types = types;
+    }
 
-	private final PetTypeRepository types;
+    @GET
+    @Path("/new")
+    @Produces("text/html")
+    public TemplateInstance initCreationForm(Owner owner) {
+        Pet pet = new Pet();
+        owner.addPet(pet);
+        return TemplateInstance.of(VIEWS_PETS_CREATE_OR_UPDATE_FORM);
+    }
 
-	public PetController(OwnerRepository owners, PetTypeRepository types) {
-		this.owners = owners;
-		this.types = types;
-	}
+    @POST
+    @Path("/new")
+    @Produces("text/html")
+    public Response processCreationForm(@Valid Pet pet, BindingResult result, Owner owner) {
+        try {
+            if (StringUtils.hasText(pet.getName()) && pet.isNew() && owner.getPet(pet.getName(), true) != null) {
+                result.rejectValue("name", "duplicate", "already exists");
+            }
 
-	@ModelAttribute("types")
-	public Collection<PetType> populatePetTypes() {
-		return this.types.findPetTypes();
-	}
+            LocalDate currentDate = LocalDate.now();
+            if (pet.getBirthDate() != null && pet.getBirthDate().isAfter(currentDate)) {
+                result.rejectValue("birthDate", "typeMismatch.birthDate");
+            }
 
-	@ModelAttribute("owner")
-	public Owner findOwner(@PathVariable("ownerId") int ownerId) {
-		Optional<Owner> optionalOwner = this.owners.findById(ownerId);
-		Owner owner = optionalOwner.orElseThrow(() -> new IllegalArgumentException(
-				"Owner not found with id: " + ownerId + ". Please ensure the ID is correct "));
-		return owner;
-	}
+            if (result.hasErrors()) {
+                throw new ConstraintViolationException("Validation failed");
+            }
 
-	@ModelAttribute("pet")
-	public Pet findPet(@PathVariable("ownerId") int ownerId,
-			@PathVariable(name = "petId", required = false) Integer petId) {
+            owner.addPet(pet);
+            this.owners.save(owner);
 
-		if (petId == null) {
-			return new Pet();
-		}
+            UriBuilder uriBuilder = new UriBuilder()
+                    .path("/owners/{ownerId}")
+                    .replace("{ownerId}", String.valueOf(owner.getId()))
+                    .queryParam("message", "New Pet has been Added");
+            return Response.seeOther(uriBuilder.build()).build();
+        } catch (ConstraintViolationException e) {
+            return Response.status(400).entity(e.getMessage()).build();
+        }
+    }
 
-		Optional<Owner> optionalOwner = this.owners.findById(ownerId);
-		Owner owner = optionalOwner.orElseThrow(() -> new IllegalArgumentException(
-				"Owner not found with id: " + ownerId + ". Please ensure the ID is correct "));
-		return owner.getPet(petId);
-	}
+    @GET
+    @Path("/{petId}/edit")
+    @Produces("text/html")
+    public TemplateInstance initUpdateForm() {
+        return TemplateInstance.of(VIEWS_PETS_CREATE_OR_UPDATE_FORM);
+    }
 
-	@InitBinder("owner")
-	public void initOwnerBinder(WebDataBinder dataBinder) {
-		dataBinder.setDisallowedFields("id");
-	}
+    @POST
+    @Path("/{petId}/edit")
+    @Produces("text/html")
+    public Response processUpdateForm(@Valid Pet pet, BindingResult result, Owner owner) {
+        try {
+            String petName = pet.getName();
 
-	@InitBinder("pet")
-	public void initPetBinder(WebDataBinder dataBinder) {
-		dataBinder.setValidator(new PetValidator());
-	}
+            if (StringUtils.hasText(petName)) {
+                Pet existingPet = owner.getPet(petName, false);
+                if (existingPet != null && !Objects.equals(existingPet.getId(), pet.getId())) {
+                    result.rejectValue("name", "duplicate", "already exists");
+                }
+            }
 
-	@GetMapping("/pets/new")
-	public String initCreationForm(Owner owner, ModelMap model) {
-		Pet pet = new Pet();
-		owner.addPet(pet);
-		return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
-	}
+            LocalDate currentDate = LocalDate.now();
+            if (pet.getBirthDate() != null && pet.getBirthDate().isAfter(currentDate)) {
+                result.rejectValue("birthDate", "typeMismatch.birthDate");
+            }
 
-	@PostMapping("/pets/new")
-	public String processCreationForm(Owner owner, @Valid Pet pet, BindingResult result,
-			RedirectAttributes redirectAttributes) {
+            if (result.hasErrors()) {
+                throw new ConstraintViolationException("Validation failed");
+            }
 
-		if (StringUtils.hasText(pet.getName()) && pet.isNew() && owner.getPet(pet.getName(), true) != null) {
-			result.rejectValue("name", "duplicate", "already exists");
-		}
+            updatePetDetails(owner, pet);
 
-		LocalDate currentDate = LocalDate.now();
-		if (pet.getBirthDate() != null && pet.getBirthDate().isAfter(currentDate)) {
-			result.rejectValue("birthDate", "typeMismatch.birthDate");
-		}
+            UriBuilder uriBuilder = new UriBuilder()
+                    .path("/owners/{ownerId}")
+                    .replace("{ownerId}", String.valueOf(owner.getId()))
+                    .queryParam("message", "Pet details has been edited");
+            return Response.seeOther(uriBuilder.build()).build();
+        } catch (ConstraintViolationException e) {
+            return Response.status(400).entity(e.getMessage()).build();
+        }
+    }
 
-		if (result.hasErrors()) {
-			return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
-		}
+    private void updatePetDetails(Owner owner, Pet pet) {
+        Integer id = pet.getId();
+        Assert.state(id != null, "'pet.getId()' must not be null");
+        Pet existingPet = owner.getPet(id);
+        if (existingPet != null) {
+            existingPet.setName(pet.getName());
+            existingPet.setBirthDate(pet.getBirthDate());
+            existingPet.setType(pet.getType());
+        } else {
+            owner.addPet(pet);
+        }
+        this.owners.save(owner);
+    }
 
-		owner.addPet(pet);
-		this.owners.save(owner);
-		redirectAttributes.addFlashAttribute("message", "New Pet has been Added");
-		return "redirect:/owners/{ownerId}";
-	}
+    @ModelAttribute
+    public Collection<PetType> populatePetTypes() {
+        return this.types.findPetTypes();
+    }
 
-	@GetMapping("/pets/{petId}/edit")
-	public String initUpdateForm() {
-		return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
-	}
+    @ModelAttribute
+    public Owner findOwner(@PathParam("ownerId") int ownerId) {
+        Optional<Owner> optionalOwner = this.owners.findById(ownerId);
+        Owner owner = optionalOwner.orElseThrow(() -> new IllegalArgumentException(
+                "Owner not found with id: " + ownerId + ". Please ensure the ID is correct "));
+        return owner;
+    }
 
-	@PostMapping("/pets/{petId}/edit")
-	public String processUpdateForm(Owner owner, @Valid Pet pet, BindingResult result,
-			RedirectAttributes redirectAttributes) {
+    @ModelAttribute
+    public Pet findPet(@PathParam("ownerId") int ownerId,
+            @PathParam("petId") Integer petId) {
 
-		String petName = pet.getName();
+        if (petId == null) {
+            return new Pet();
+        }
 
-		// checking if the pet name already exists for the owner
-		if (StringUtils.hasText(petName)) {
-			Pet existingPet = owner.getPet(petName, false);
-			if (existingPet != null && !Objects.equals(existingPet.getId(), pet.getId())) {
-				result.rejectValue("name", "duplicate", "already exists");
-			}
-		}
-
-		LocalDate currentDate = LocalDate.now();
-		if (pet.getBirthDate() != null && pet.getBirthDate().isAfter(currentDate)) {
-			result.rejectValue("birthDate", "typeMismatch.birthDate");
-		}
-
-		if (result.hasErrors()) {
-			return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
-		}
-
-		updatePetDetails(owner, pet);
-		redirectAttributes.addFlashAttribute("message", "Pet details has been edited");
-		return "redirect:/owners/{ownerId}";
-	}
-
-	/**
-	 * Updates the pet details if it exists or adds a new pet to the owner.
-	 * @param owner The owner of the pet
-	 * @param pet The pet with updated details
-	 */
-	private void updatePetDetails(Owner owner, Pet pet) {
-		Integer id = pet.getId();
-		Assert.state(id != null, "'pet.getId()' must not be null");
-		Pet existingPet = owner.getPet(id);
-		if (existingPet != null) {
-			// Update existing pet's properties
-			existingPet.setName(pet.getName());
-			existingPet.setBirthDate(pet.getBirthDate());
-			existingPet.setType(pet.getType());
-		}
-		else {
-			owner.addPet(pet);
-		}
-		this.owners.save(owner);
-	}
-
+        Optional<Owner> optionalOwner = this.owners.findById(ownerId);
+        Owner owner = optionalOwner.orElseThrow(() -> new IllegalArgumentException(
+                "Owner not found with id: " + ownerId + ". Please ensure the ID is correct "));
+        return owner.getPet(petId);
+    }
 }

@@ -51,14 +51,20 @@ public class PetClinicIntegrationTests {
 
 	@Test
 	void ownerDetails() {
-		RestTemplate template = builder.rootUri("http://localhost:" + port).build();
+		String baseUrl = System.getenv("VCAP_APPLICATION.url") != null 
+				? System.getenv("VCAP_APPLICATION.url") 
+				: "http://localhost:" + port;
+		RestTemplate template = builder.rootUri(baseUrl).build();
 		ResponseEntity<String> result = template.exchange(RequestEntity.get("/owners/1").build(), String.class);
 		assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
 	}
 
 	@Test
 	void ownerList() {
-		RestTemplate template = builder.rootUri("http://localhost:" + port).build();
+		String baseUrl = System.getenv("VCAP_APPLICATION.url") != null 
+				? System.getenv("VCAP_APPLICATION.url") 
+				: "http://localhost:" + port;
+		RestTemplate template = builder.rootUri(baseUrl).build();
 		ResponseEntity<String> result = template.exchange(RequestEntity.get("/owners?lastName=").build(), String.class);
 		assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
 	}
@@ -66,5 +72,4 @@ public class PetClinicIntegrationTests {
 	public static void main(String[] args) {
 		SpringApplication.run(PetClinicApplication.class, "--spring.docker.compose.lifecycle-management=NONE");
 	}
-
 }

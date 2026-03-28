@@ -15,50 +15,57 @@
  */
 package org.springframework.samples.petclinic.owner;
 
-import org.springframework.util.StringUtils;
-import org.springframework.validation.Errors;
-import org.springframework.validation.Validator;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
 
 /**
  * <code>Validator</code> for <code>Pet</code> forms.
  * <p>
- * We're not using Bean Validation annotations here because it is easier to define such
- * validation rule in Java.
+ * We're now using Bean Validation with ConstraintValidator.
  * </p>
  *
  * @author Ken Krebs
  * @author Juergen Hoeller
  */
-public class PetValidator implements Validator {
+public class PetValidator implements ConstraintValidator<Pet, ?> {
 
-	private static final String REQUIRED = "required";
+    @Override
+    public void validate(Pet pet, ConstraintValidatorContext context) {
+        String name = pet.getName();
+        if (name == null || name.trim().isEmpty()) {
+            context.addConstraintViolation(
+                new ConstraintValidatorContext.ConstraintViolationBuilder()
+                    .propertyPath("name")
+                    .message("Name is required")
+                    .build()
+            );
+        }
 
-	@Override
-	public void validate(Object obj, Errors errors) {
-		Pet pet = (Pet) obj;
-		String name = pet.getName();
-		// name validation
-		if (!StringUtils.hasText(name)) {
-			errors.rejectValue("name", REQUIRED, REQUIRED);
-		}
+        if (pet.isNew() && pet.getType() == null) {
+            context.addConstraintViolation(
+                new ConstraintValidatorContext.ConstraintViolationBuilder()
+                    .propertyPath("type")
+                    .message("Type is required")
+                    .build()
+            );
+        }
 
-		// type validation
-		if (pet.isNew() && pet.getType() == null) {
-			errors.rejectValue("type", REQUIRED, REQUIRED);
-		}
+        if (pet.getBirthDate() == null) {
+            context.addConstraintViolation(
+                new ConstraintValidatorContext.ConstraintViolationBuilder()
+                    .propertyPath("birthDate")
+                    .message("Birth Date is required")
+                    .build()
+            );
+        }
+    }
 
-		// birth date validation
-		if (pet.getBirthDate() == null) {
-			errors.rejectValue("birthDate", REQUIRED, REQUIRED);
-		}
-	}
-
-	/**
-	 * This Validator validates *just* Pet instances
-	 */
-	@Override
-	public boolean supports(Class<?> clazz) {
-		return Pet.class.isAssignableFrom(clazz);
-	}
+    /**
+     * This Validator validates *just* Pet instances
+     */
+    @Override
+    public boolean supports(Class<?> clazz) {
+        return Pet.class.isAssignableFrom(clazz);
+    }
 
 }
