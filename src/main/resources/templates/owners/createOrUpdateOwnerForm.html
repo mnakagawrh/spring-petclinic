@@ -1,25 +1,20 @@
 <!DOCTYPE html>
-
-<html xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::body},'owners')}">
-
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Owner</title>
+  <link rel="stylesheet" href="/static/resources/css/petclinic.css"/>
+</head>
 <body>
-
-  <h2 th:text="#{owner}">Owner</h2>
-  <form th:object="${owner}" class="form-horizontal" id="add-owner-form" method="post">
-    <div class="form-group has-feedback">
-      <input th:replace="~{fragments/inputField :: input (#{firstName}, 'firstName', 'text')}" />
-      <input th:replace="~{fragments/inputField :: input (#{lastName}, 'lastName', 'text')}" />
-      <input th:replace="~{fragments/inputField :: input (#{address}, 'address', 'text')}" />
-      <input th:replace="~{fragments/inputField :: input (#{city}, 'city', 'text')}" />
-      <input th:replace="~{fragments/inputField :: input (#{telephone}, 'telephone', 'text')}" />
-    </div>
-    <div class="form-group">
-      <div class="col-sm-offset-2 col-sm-10">
-        <button th:with="text=${owner['new']} ? #{addOwner} : #{updateOwner}" class="btn btn-primary" type="submit"
-          th:text="${text}">Add Owner</button>
-      </div>
-    </div>
+  <nav><a href="/">Home</a> | <a href="/owners/find">Find owners</a></nav>
+  <h2>Owner</h2>
+  <form method="post">
+    <p><label>First name <input type="text" name="firstName" value="{owner.firstName}"/></label></p>
+    <p><label>Last name <input type="text" name="lastName" value="{owner.lastName}"/></label></p>
+    <p><label>Address <input type="text" name="address" value="{owner.address}"/></label></p>
+    <p><label>City <input type="text" name="city" value="{owner.city}"/></label></p>
+    <p><label>Telephone <input type="text" name="telephone" value="{owner.telephone}"/></label></p>
+    <button type="submit">Save</button>
   </form>
 </body>
-
 </html>

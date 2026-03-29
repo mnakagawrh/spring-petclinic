@@ -1,21 +1,13 @@
 <!DOCTYPE html>
-
-<html xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::body},'error')}">
-
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Error</title>
+  <link rel="stylesheet" href="/static/resources/css/petclinic.css"/>
+</head>
 <body>
-  <img src="../static/resources/images/pets.png" th:src="@{/resources/images/pets.png}" />
-  <!-- Title: Something happened -->
-  <h2 th:text="#{somethingHappened}">Something happened...</h2>
-
-  <!-- Status-specific error message -->
-  <p th:switch="${status}">
-    <span th:case="404" th:text="#{error.404}">The requested page was not found.</span>
-    <span th:case="500" th:text="#{error.500}">An internal server error occurred.</span>
-    <span th:case="*" th:text="#{error.general}">An unexpected error occurred.</span>
-  </p>
-
-  <!-- Exception message (for developers) -->
-  <p th:text="${message}">Exception message</p>
+  <h1>Something happened</h1>
+  <p class="error">{message}</p>
+  <p><a href="/">Home</a></p>
 </body>
-
 </html>

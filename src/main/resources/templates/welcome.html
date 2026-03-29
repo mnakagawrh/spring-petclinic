@@ -1,16 +1,14 @@
 <!DOCTYPE html>
-
-<html xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::body},'home')}">
-
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>PetClinic</title>
+  <link rel="stylesheet" href="/static/resources/css/petclinic.css"/>
+</head>
 <body>
-
-  <h2 th:text="#{welcome}">Welcome</h2>
-  <div class="row">
-    <div class="col-md-12">
-      <img class="img-responsive" src="../static/resources/images/pets.png" th:src="@{/resources/images/pets.png}" />
-    </div>
-  </div>
-
+  <nav><a href="/">Home</a> | <a href="/vets.html">Veterinarians</a> | <a href="/owners/find">Find owners</a></nav>
+  <h1>Welcome</h1>
+  <p><img src="/static/resources/images/pets.png" alt="pets"/></p>
 </body>
-
 </html>

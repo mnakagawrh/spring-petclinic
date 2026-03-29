@@ -1,5 +1,5 @@
 /*
- * Copyright 2012-2024 the original author or authors.
+ * Copyright 2012-2025 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,14 +19,8 @@ package org.springframework.samples.petclinic.owner;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledInNativeImage;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.validation.Errors;
-import org.springframework.validation.MapBindingResult;
 
 import java.time.LocalDate;
-import java.util.HashMap;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -36,8 +30,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * @author Wick Dynex
  */
-@ExtendWith(MockitoExtension.class)
-@DisabledInNativeImage
 class PetValidatorTests {
 
 	private PetValidator petValidator;
@@ -46,7 +38,7 @@ class PetValidatorTests {
 
 	private PetType petType;
 
-	private Errors errors;
+	private MappedPetValidationErrors errors;
 
 	private static final String petName = "Buddy";
 
@@ -59,7 +51,7 @@ class PetValidatorTests {
 		petValidator = new PetValidator();
 		pet = new Pet();
 		petType = new PetType();
-		errors = new MapBindingResult(new HashMap<>(), "pet");
+		errors = new MappedPetValidationErrors();
 	}
 
 	@Test

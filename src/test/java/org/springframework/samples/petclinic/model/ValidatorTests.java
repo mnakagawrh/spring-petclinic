@@ -22,28 +22,26 @@ import java.util.Locale;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.context.i18n.LocaleContextHolder;
-import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 
 /**
- * @author Michael Isvy Simple test to make sure that Bean Validation is working (useful
- * when upgrading to a new version of Hibernate Validator/ Bean Validation)
+ * Bean Validation smoke test (useful when upgrading Hibernate Validator).
  */
 class ValidatorTests {
 
 	private Validator createValidator() {
-		LocalValidatorFactoryBean localValidatorFactoryBean = new LocalValidatorFactoryBean();
-		localValidatorFactoryBean.afterPropertiesSet();
-		return localValidatorFactoryBean;
+		ValidatorFactory factory = Validation.buildDefaultValidatorFactory();
+		return factory.getValidator();
 	}
 
 	@Test
 	void shouldNotValidateWhenFirstNameEmpty() {
 
-		LocaleContextHolder.setLocale(Locale.ENGLISH);
+		Locale.setDefault(Locale.ENGLISH);
 		Person person = new Person();
 		person.setFirstName("");
 		person.setLastName("smith");
