@@ -15,3 +15,21 @@
  */
 
 package org.springframework.samples.petclinic;
+
+/**
+ * Spring Boot 3 GraalVM native image support used {@code RuntimeHintsRegistrar} to register
+ * resources and serializable types. Quarkus does not use that mechanism.
+ * <p>
+ * For Quarkus native executables, configure resources and reflection via
+ * {@code META-INF/native-image/} properties, {@code @RegisterForReflection}, and extension-specific
+ * configuration instead of this class.
+ * </p>
+ * <p>
+ * This type is kept so the package layout stays aligned with the classic spring-petclinic tree.
+ * </p>
+ */
+public final class PetClinicRuntimeHints {
+
+	private PetClinicRuntimeHints() {
+	}
+}

@@ -33,7 +33,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 
 import jakarta.validation.constraints.Past;
-import com.fasterxml.jackson.databind.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonFormat;
 
 /**
  * Simple business object representing a pet.

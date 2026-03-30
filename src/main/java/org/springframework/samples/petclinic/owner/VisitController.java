@@ -1,7 +1,7 @@
 /*
  * Copyright 2012-2025 the original author or authors.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
+ * Licensed under the Apache License, Version 2.0 (the License);
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
@@ -15,66 +15,63 @@
  */
 package org.springframework.samples.petclinic.owner;
 
+import io.quarkus.qute.Location;
+import io.quarkus.qute.Template;
+import io.quarkus.qute.TemplateInstance;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriBuilder;
-import org.springframework.samples.petclinic.owner.model.Owner;
-import org.springframework.samples.petclinic.owner.model.Pet;
-import org.springframework.samples.petclinic.owner.model.Visit;
-import io.quarkus.qute.Template;
-
-import jakarta.enterprise.context.ApplicationScoped;
 
 @ApplicationScoped
 @Path("/owners/{ownerId}/pets/{petId}/visits")
 class VisitController {
 
-    private final OwnerRepository owners;
+	private final OwnerRepository owners;
 
-    public VisitController(OwnerRepository owners) {
-        this.owners = owners;
-    }
+	@Inject
+	@Location("pets/createOrUpdateVisitForm.html")
+	Template visitForm;
 
-    @GET
-    @Path("/new")
-    public TemplateInstance initNewVisitForm(@Inject Template template) {
-        return template.data("title", "Create New Visit").instance();
-    }
+	@Inject
+	public VisitController(OwnerRepository owners) {
+		this.owners = owners;
+	}
 
-    @POST
-    @Path("/new")
-    public Response processNewVisitForm(
-            @Valid Visit visit,
-            @PathParam("ownerId") int ownerId,
-            @PathParam("petId") int petId) throws ConstraintViolationException {
+	@GET
+	@Path("/new")
+	@Produces(MediaType.TEXT_HTML)
+	public TemplateInstance initNewVisitForm(@PathParam("ownerId") int ownerId, @PathParam("petId") int petId) {
+		return visitForm.data("visit", new Visit()).data("ownerId", ownerId).data("petId", petId);
+	}
 
-        try {
-            Optional<Owner> optionalOwner = owners.findById(ownerId);
-            Owner owner = optionalOwner.orElseThrow(() -> new EntityNotFoundException(
-                    "Owner not found with id: " + ownerId + ". Please ensure the ID is correct "));
+	@POST
+	@Path("/new")
+	public Response processNewVisitForm(@Valid Visit visit, @PathParam("ownerId") int ownerId,
+			@PathParam("petId") int petId) {
+		var owner = owners.findByIdOptional(ownerId)
+			.orElseThrow(() -> new EntityNotFoundException(
+				"Owner not found with id: " + ownerId));
 
-            Pet pet = owner.getPet(petId);
-            if (pet == null) {
-                throw new EntityNotFoundException(
-                        "Pet with id " + petId + " not found for owner with id " + ownerId + ".");
-            }
+		Pet pet = owner.getPet(petId);
+		if (pet == null) {
+			throw new EntityNotFoundException("Pet with id " + petId + " not found for owner " + ownerId);
+		}
 
-            visit.setPet(pet);
-            pet.addVisit(visit);
-            owner.addVisit(petId, visit);
-            owners.save(owner);
+		visit.setPet(pet);
+		pet.addVisit(visit);
+		owner.addVisit(petId, visit);
+		owners.persist(owner);
 
-            UriBuilder uriBuilder = new UriBuilder()
-                    .path("/owners/{id}", ownerId)
-                    .build();
-
-            return Response.seeOther(uriBuilder.build()).build();
-        } catch (ConstraintViolationException e) {
-            return Response.status(400).entity("Validation failed").build();
-        }
-    }
+		return Response.seeOther(UriBuilder.fromPath("/owners/{id}").build(ownerId)).build();
+	}
 }

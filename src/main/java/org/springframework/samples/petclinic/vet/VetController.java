@@ -15,64 +15,63 @@
  */
 package org.springframework.samples.petclinic.vet;
 
-import jakarta.ws.rs.Path;
-import jakarta.ws.rs.GET;
-import jakarta.ws.rs.QueryParam;
+import io.quarkus.qute.Location;
 import io.quarkus.qute.Template;
-import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import io.quarkus.qute.TemplateInstance;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.MediaType;
 
 import java.util.List;
 
-import io.quarkus.panache.common.Page;
-
 /**
- * @author Juergen Hoeller
- * @author Mark Fisher
- * @author Ken Krebs
- * @author Arjen Poutsma
+ * Vet list HTML and JSON endpoints.
  */
 @ApplicationScoped
-@Path("/vets")
+@Path("/")
 class VetController {
 
-    private final VetRepository vetRepository;
+	private final VetRepository vetRepository;
 
-    public VetController(VetRepository vetRepository) {
-        this.vetRepository = vetRepository;
-    }
+	@Inject
+	@Location("vets/vetList.html")
+	Template vetListTemplate;
 
-    @GET
-    @Path("/vets.html")
-    public TemplateInstance showVetList(@QueryParam int page, @Inject Template template) {
-        Vets vets = new Vets();
-        Page<Vet> paginated = findPaginated(page);
-        template.data("listVets", paginated.getContent())
-               .data("currentPage", page)
-               .data("totalPages", paginated.getTotalPages())
-               .data("totalItems", paginated.getTotalElements());
-        return template.instance();
-    }
+	@Inject
+	public VetController(VetRepository vetRepository) {
+		this.vetRepository = vetRepository;
+	}
 
-    @GET
-    @Path("/vets")
-    public Vets showResourcesVetList() {
-        Vets vets = new Vets();
-        vets.getVetList().addAll(vetRepository.findAll());
-        return vets;
-    }
+	@GET
+	@Path("vets.html")
+	@Produces(MediaType.TEXT_HTML)
+	public TemplateInstance showVetList(@QueryParam("page") @DefaultValue("1") int page) {
+		int pageSize = 5;
+		List<Vet> all = vetRepository.findAllCached();
+		int total = all.size();
+		int totalPages = total == 0 ? 1 : (int) Math.ceil((double) total / pageSize);
+		int pageIndex = Math.min(Math.max(page, 1), totalPages);
+		int from = (pageIndex - 1) * pageSize;
+		int to = Math.min(from + pageSize, total);
+		List<Vet> pageList = from >= total ? List.of() : all.subList(from, to);
+		return vetListTemplate.data("listVets", pageList)
+			.data("currentPage", pageIndex)
+			.data("totalPages", totalPages)
+			.data("totalItems", total);
+	}
 
-    private Page<Vet> findPaginated(int page) {
-        int pageSize = 5;
-        return vetRepository.findAll(Page.of(page - 1, pageSize));
-    }
-
-    private String addPaginationModel(int page, Page<Vet> paginated, Model model) {
-        List<Vet> listVets = paginated.getContent();
-        model.addAttribute("currentPage", page);
-        model.addAttribute("totalPages", paginated.getTotalPages());
-        model.addAttribute("totalItems", paginated.getTotalElements());
-        model.addAttribute("listVets", listVets);
-        return "vets/vetList";
-    }
+	@GET
+	@Path("vets")
+	@Produces(MediaType.APPLICATION_JSON)
+	public Vets showResourcesVetList() {
+		Vets vets = new Vets();
+		vets.getVetList().addAll(vetRepository.findAllCached());
+		return vets;
+	}
 }

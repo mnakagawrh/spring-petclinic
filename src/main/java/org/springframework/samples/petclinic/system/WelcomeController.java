@@ -1,7 +1,7 @@
 /*
  * Copyright 2012-2025 the original author or authors.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
+ * Licensed under the Apache License, Version 2.0 (the License);
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
@@ -16,21 +16,28 @@
 
 package org.springframework.samples.petclinic.system;
 
+import io.quarkus.qute.Location;
+import io.quarkus.qute.Template;
+import io.quarkus.qute.TemplateInstance;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
-import jakarta.ws.rs.core.Application;
-import io.quarkus.qute.Template;
-import jakarta.inject.Inject;
-import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
 
 @ApplicationScoped
 @Path("/")
 class WelcomeController {
 
-    @GET
-    @Path("/")
-    public TemplateInstance welcome(@Inject Template template) {
-        return template.data().instance();
-    }
+	@Inject
+	@Location("welcome.html")
+	Template welcome;
 
+	@GET
+	@Produces(MediaType.TEXT_HTML)
+	public TemplateInstance welcome() {
+		return welcome.instance();
+	}
 }

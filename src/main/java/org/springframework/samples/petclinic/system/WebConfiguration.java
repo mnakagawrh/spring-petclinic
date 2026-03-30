@@ -1,19 +1,29 @@
+/*
+ * Copyright 2012-2025 the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package org.springframework.samples.petclinic.system;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.inject.Produces;
-
-import org.springframework.web.servlet.LocaleResolver;
-import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
-
-import java.util.Locale;
 
 /**
- * Configures internationalization (i18n) support for the application.
- *
+ * Spring MVC {@code WebMvcConfigurer} registered a {@code LocaleResolver} and
+ * {@code LocaleChangeInterceptor} for {@code ?lang=}.
  * <p>
- * Handles loading language-specific messages, tracking the user's language, and allowing
- * language changes via the URL parameter (e.g., <code>?lang=de</code>).
+ * Quarkus uses {@link LocaleChangeFilter} for the same query parameter and stores the locale on the
+ * request context for Qute and other resources.
  * </p>
  *
  * @author Anuj Ashok Potdar
@@ -22,27 +32,4 @@ import java.util.Locale;
 @SuppressWarnings("unused")
 public class WebConfiguration {
 
-	/**
-	 * Uses session storage to remember the user’s language setting across requests.
-	 * Defaults to English if nothing is specified.
-	 * @return session-based {@link LocaleResolver}
-	 */
-	@Produces
-	public LocaleResolver localeResolver() {
-		SessionLocaleResolver resolver = new SessionLocaleResolver();
-		resolver.setDefaultLocale(Locale.ENGLISH);
-		return resolver;
-	}
-
-	/**
-	 * Allows the app to switch languages using a URL parameter like
-	 * <code>?lang=es</code>.
-	 * @return a {@link LocaleChangeInterceptor} that handles the change
-	 */
-	@Produces
-	public LocaleChangeInterceptor localeChangeInterceptor() {
-		LocaleChangeInterceptor interceptor = new LocaleChangeInterceptor();
-		interceptor.setParamName("lang");
-		return interceptor;
-	}
 }

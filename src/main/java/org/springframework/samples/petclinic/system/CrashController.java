@@ -1,7 +1,7 @@
 /*
  * Copyright 2012-2025 the original author or authors.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
+ * Licensed under the Apache License, Version 2.0 (the License);
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
@@ -15,24 +15,28 @@
  */
 package org.springframework.samples.petclinic.system;
 
-import jakarta.inject.Inject;
-import jakarta.ws.rs.GET;
-import jakarta.ws.rs.Path;
+import io.quarkus.qute.Location;
 import io.quarkus.qute.Template;
 import io.quarkus.qute.TemplateInstance;
 
-/**
- * Controller used to showcase what happens when an exception is thrown
- *
- * @author Michael Isvy
- */
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+
 @ApplicationScoped
 @Path("/oups")
 class CrashController {
 
-    @GET
-    @Path("")
-    public TemplateInstance triggerException(@Inject Template template) {
-        return template.data("message", "Error message").instance();
-    }
+	@Inject
+	@Location("error.html")
+	Template error;
+
+	@GET
+	@Produces(MediaType.TEXT_HTML)
+	public TemplateInstance triggerException() {
+		return error.data("message", "Something went wrong");
+	}
 }

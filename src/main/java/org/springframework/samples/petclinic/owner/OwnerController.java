@@ -1,7 +1,7 @@
 /*
  * Copyright 2012-2025 the original author or authors.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
+ * Licensed under the Apache License, Version 2.0 (the License);
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
@@ -15,109 +15,110 @@
  */
 package org.springframework.samples.petclinic.owner;
 
-import jakarta.persistence.PersistenceContext;
-import jakarta.transaction.Transactional;
+import io.quarkus.qute.Location;
+import io.quarkus.qute.Template;
+import io.quarkus.qute.TemplateInstance;
+import io.quarkus.panache.common.Page;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
-import jakarta.ws.rs.POST;
-import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriBuilder;
 
-import io.quarkus.qute.Template;
-import io.quarkus.qute.TemplateInstance;
-
-import org.springframework.samples.petclinic.owner.OwnerRepository;
-
-import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 @ApplicationScoped
 @Path("/owners")
 public class OwnerController {
 
-    private static final String VIEWS_OWNER_CREATE_OR_UPDATE_FORM = "owners/createOrUpdateOwnerForm";
+	@Inject
+	OwnerRepository owners;
 
-    @PersistenceContext
-    private OwnerRepository owners;
+	@Inject
+	@Location("owners/createOrUpdateOwnerForm.html")
+	Template createOrUpdateOwnerForm;
 
-    @GET
-    @Path("/new")
-    public TemplateInstance initCreationForm(@Inject Template template) {
-        return template.data("owner", new Owner()).instance();
-    }
+	@Inject
+	@Location("owners/findOwners.html")
+	Template findOwnersTemplate;
 
-    @POST
-    @Path("/new")
-    public Response processCreationForm(@Valid Owner owner) {
-        this.owners.save(owner);
-        UriBuilder uriBuilder = new UriBuilder()
-                .path("/owners/{id}")
-                .replace("{id}", String.valueOf(owner.getId()));
-        return Response.seeOther(uriBuilder.build()).build();
-    }
+	@Inject
+	@Location("owners/ownersList.html")
+	Template ownersListTemplate;
 
-    @GET
-    @Path("/find")
-    public TemplateInstance initFindForm(@Inject Template template) {
-        return template.data("owner", new Owner()).instance();
-    }
+	@Inject
+	@Location("owners/ownerDetails.html")
+	Template ownerDetailsTemplate;
 
-    @GET
-    @Path("")
-    public TemplateInstance processFindForm(@QueryParam(name = "page") int page, @Inject Template template) {
-        String lastName = "";
-        Page<Owner> ownersResults = findPaginatedForOwnersLastName(page, lastName);
-        if (ownersResults.isEmpty()) {
-            return template.data("message", "not found").instance();
-        }
-        return addPaginationModel(page, ownersResults, template);
-    }
+	@GET
+	@Path("/new")
+	@Produces(MediaType.TEXT_HTML)
+	public TemplateInstance initCreationForm() {
+		return createOrUpdateOwnerForm.data("owner", new Owner());
+	}
 
-    private TemplateInstance addPaginationModel(int page, Page<Owner> paginated, Template template) {
-        List<Owner> listOwners = paginated.getContent();
-        return template.data("currentPage", page)
-                .data("totalPages", paginated.getTotalPages())
-                .data("totalItems", paginated.getTotalElements())
-                .data("listOwners", listOwners)
-                .instance();
-    }
+	@POST
+	@Path("/new")
+	public Response processCreationForm(@Valid Owner owner) {
+		owners.persist(owner);
+		return Response.seeOther(UriBuilder.fromPath("/owners/{id}").build(owner.getId())).build();
+	}
 
-    @GET
-    @Path("/{ownerId}/edit")
-    public TemplateInstance initUpdateOwnerForm(@Inject Template template, @PathParam("ownerId") int ownerId) {
-        Owner owner = new Owner();
-        owner.setId(ownerId);
-        return template.data("owner", owner).instance();
-    }
+	@GET
+	@Path("/find")
+	@Produces(MediaType.TEXT_HTML)
+	public TemplateInstance initFindForm() {
+		return findOwnersTemplate.data("owner", new Owner());
+	}
 
-    @POST
-    @Path("/{ownerId}/edit")
-    public Response processUpdateOwnerForm(@Valid Owner owner, @PathParam("ownerId") int ownerId) {
-        if (!Objects.equals(owner.getId(), ownerId)) {
-            throw new IllegalArgumentException("Owner ID mismatch");
-        }
-        this.owners.save(owner);
-        UriBuilder uriBuilder = new UriBuilder()
-                .path("/owners/{id}")
-                .replace("{id}", String.valueOf(ownerId));
-        return Response.seeOther(uriBuilder.build()).build();
-    }
+	@GET
+	@Produces(MediaType.TEXT_HTML)
+	public TemplateInstance processFindForm(@QueryParam("page") @DefaultValue("1") int page,
+			@QueryParam("lastName") @DefaultValue("") String lastName) {
+		var q = owners.findByLastNameStartingWith(lastName).page(Page.of(page - 1, 5));
+		if (q.list().isEmpty()) {
+			return findOwnersTemplate.data("message", "not found");
+		}
+		return ownersListTemplate.data("currentPage", page)
+			.data("totalPages", q.pageCount())
+			.data("totalItems", q.count())
+			.data("listOwners", q.list());
+	}
 
-    @GET
-    @Path("/{ownerId}")
-    public TemplateInstance showOwner(@PathParam("ownerId") int ownerId, @Inject Template template) {
-        Optional<Owner> optionalOwner = this.owners.findById(ownerId);
-        Owner owner = optionalOwner.orElseThrow(() -> new IllegalArgumentException("Owner not found"));
-        return template.data("owner", owner).instance();
-    }
+	@GET
+	@Path("/{ownerId}/edit")
+	@Produces(MediaType.TEXT_HTML)
+	public TemplateInstance initUpdateOwnerForm(@PathParam("ownerId") int ownerId) {
+		Owner owner = owners.findByIdOptional(ownerId)
+			.orElseThrow(() -> new jakarta.ws.rs.NotFoundException("Owner not found"));
+		return createOrUpdateOwnerForm.data("owner", owner);
+	}
 
-    private Page<Owner> findPaginatedForOwnersLastName(int page, String lastName) {
-        int pageSize = 5;
-        return owners.findByLastNameStartingWith(lastName, Page.of(page - 1, pageSize));
-    }
+	@POST
+	@Path("/{ownerId}/edit")
+	public Response processUpdateOwnerForm(@Valid Owner owner, @PathParam("ownerId") int ownerId) {
+		if (!Objects.equals(owner.getId(), ownerId)) {
+			throw new IllegalArgumentException("Owner ID mismatch");
+		}
+		owners.persist(owner);
+		return Response.seeOther(UriBuilder.fromPath("/owners/{id}").build(ownerId)).build();
+	}
+
+	@GET
+	@Path("/{ownerId}")
+	@Produces(MediaType.TEXT_HTML)
+	public TemplateInstance showOwner(@PathParam("ownerId") int ownerId) {
+		Owner owner = owners.findByIdOptional(ownerId)
+			.orElseThrow(() -> new jakarta.ws.rs.NotFoundException("Owner not found"));
+		return ownerDetailsTemplate.data("owner", owner);
+	}
 }

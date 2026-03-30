@@ -15,35 +15,24 @@
  */
 package org.springframework.samples.petclinic.vet;
 
-import jakarta.transaction.Transactional;
-import io.quarkus.hibernate.orm.panache.PanacheQuery;
-import io.quarkus.hibernate.orm.panache.PanacheRepository;
-import java.util.Collection;
+import io.quarkus.cache.CacheResult;
+import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
+
+import jakarta.enterprise.context.ApplicationScoped;
+
+import java.util.List;
 
 /**
- * Repository class for <code>Vet</code> domain objects All method names are compliant
- * with Spring Data naming conventions so this interface can easily be extended for Spring
- * Data. See:
- * https://docs.spring.io/spring-data/jpa/docs/current/reference/html/#repositories.query-methods.query-creation
- *
- * @author Ken Krebs
- * @author Juergen Hoeller
- * @author Sam Brannen
- * @author Michael Isvy
+ * Repository for {@link Vet} entities (Panache). Caches {@code findAll} results as in the Spring Data version.
  */
-public interface VetRepository extends PanacheRepository<Vet> {
+@ApplicationScoped
+public class VetRepository implements PanacheRepositoryBase<Vet, Integer> {
 
-    /**
-     * Retrieve all <code>Vet</code>s from the data store.
-     * @return a <code>PanacheQuery</code> of <code>Vet</code>s
-     */
-    @Transactional
-    PanacheQuery<Vet> findAll();
-
-    /**
-     * Retrieve all <code>Vet</code>s from data store in Pages
-     * @return a <code>PanacheQuery</code> of <code>Vet</code>s
-     */
-    @Transactional
-    PanacheQuery<Vet> findAll();
+	/**
+	 * All vets (cached; same cache name as Spring {@code @Cacheable("vets")} on {@code findAll()}).
+	 */
+	@CacheResult(cacheName = "vets")
+	public List<Vet> findAllCached() {
+		return listAll();
+	}
 }

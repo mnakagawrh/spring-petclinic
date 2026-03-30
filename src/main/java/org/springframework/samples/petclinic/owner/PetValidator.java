@@ -15,57 +15,41 @@
  */
 package org.springframework.samples.petclinic.owner;
 
-import jakarta.validation.ConstraintValidator;
-import jakarta.validation.ConstraintValidatorContext;
+import jakarta.enterprise.context.ApplicationScoped;
 
 /**
- * <code>Validator</code> for <code>Pet</code> forms.
+ * Validator for {@link Pet} forms (same rules as the Spring MVC version).
  * <p>
- * We're now using Bean Validation with ConstraintValidator.
+ * The original used Spring's {@code Validator} and {@code Errors}; here we use {@link PetValidationErrors}.
  * </p>
  *
  * @author Ken Krebs
  * @author Juergen Hoeller
  */
-public class PetValidator implements ConstraintValidator<Pet, ?> {
+@ApplicationScoped
+public class PetValidator {
 
-    @Override
-    public void validate(Pet pet, ConstraintValidatorContext context) {
-        String name = pet.getName();
-        if (name == null || name.trim().isEmpty()) {
-            context.addConstraintViolation(
-                new ConstraintValidatorContext.ConstraintViolationBuilder()
-                    .propertyPath("name")
-                    .message("Name is required")
-                    .build()
-            );
-        }
+	private static final String REQUIRED = "required";
 
-        if (pet.isNew() && pet.getType() == null) {
-            context.addConstraintViolation(
-                new ConstraintValidatorContext.ConstraintViolationBuilder()
-                    .propertyPath("type")
-                    .message("Type is required")
-                    .build()
-            );
-        }
+	public void validate(Pet pet, PetValidationErrors errors) {
+		String name = pet.getName();
+		if (name == null || name.trim().isEmpty()) {
+			errors.rejectValue("name", REQUIRED);
+		}
 
-        if (pet.getBirthDate() == null) {
-            context.addConstraintViolation(
-                new ConstraintValidatorContext.ConstraintViolationBuilder()
-                    .propertyPath("birthDate")
-                    .message("Birth Date is required")
-                    .build()
-            );
-        }
-    }
+		if (pet.isNew() && pet.getType() == null) {
+			errors.rejectValue("type", REQUIRED);
+		}
 
-    /**
-     * This Validator validates *just* Pet instances
-     */
-    @Override
-    public boolean supports(Class<?> clazz) {
-        return Pet.class.isAssignableFrom(clazz);
-    }
+		if (pet.getBirthDate() == null) {
+			errors.rejectValue("birthDate", REQUIRED);
+		}
+	}
 
+	/**
+	 * This validator applies only to {@link Pet} instances (same contract as Spring's {@code Validator#supports}).
+	 */
+	public boolean supports(Class<?> clazz) {
+		return Pet.class.isAssignableFrom(clazz);
+	}
 }
