@@ -15,8 +15,9 @@
  */
 package org.springframework.samples.petclinic.system;
 
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.GetMapping;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
 
 /**
  * Controller used to showcase what happens when an exception is thrown
@@ -25,11 +26,13 @@ import org.springframework.web.bind.annotation.GetMapping;
  * <p/>
  * Also see how a view that resolves to "error" has been added ("error.html").
  */
-@Controller
+@Path("/")
+@ApplicationScoped
 class CrashController {
 
-	@GetMapping("/oups")
-	public String triggerException() {
+	@GET
+	@Path("oups")
+	public void triggerException() {
 		throw new RuntimeException(
 				"Expected: controller used to showcase what " + "happens when an exception is thrown");
 	}

@@ -15,17 +15,14 @@
  */
 package org.springframework.samples.petclinic.owner;
 
-import java.util.Optional;
-
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.JpaRepository;
+import io.quarkus.hibernate.orm.panache.PanacheQuery;
+import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
+import jakarta.enterprise.context.ApplicationScoped;
 
 /**
- * Repository class for <code>Owner</code> domain objects. All method names are compliant
- * with Spring Data naming conventions so this interface can easily be extended for Spring
- * Data. See:
- * https://docs.spring.io/spring-data/jpa/docs/current/reference/html/#repositories.query-methods.query-creation
+ * Repository class for <code>Owner</code> domain objects.
+ * This class implements the Panache repository pattern.
+ * For more information, see: https://quarkus.io/guides/hibernate-orm-panache
  *
  * @author Ken Krebs
  * @author Juergen Hoeller
@@ -33,30 +30,17 @@ import org.springframework.data.jpa.repository.JpaRepository;
  * @author Michael Isvy
  * @author Wick Dynex
  */
-public interface OwnerRepository extends JpaRepository<Owner, Integer> {
+@ApplicationScoped
+public class OwnerRepository implements PanacheRepositoryBase<Owner, Integer> {
 
 	/**
-	 * Retrieve {@link Owner}s from the data store by last name, returning all owners
-	 * whose last name <i>starts</i> with the given name.
+	 * Retrieve a query for {@link Owner}s from the data store by last name. The query
+	 * will find all owners whose last name <i>starts</i> with the given name.
 	 * @param lastName Value to search for
-	 * @return a Collection of matching {@link Owner}s (or an empty Collection if none
-	 * found)
+	 * @return a {@link PanacheQuery} for matching {@link Owner}s.
 	 */
-	Page<Owner> findByLastNameStartingWith(String lastName, Pageable pageable);
-
-	/**
-	 * Retrieve an {@link Owner} from the data store by id.
-	 * <p>
-	 * This method returns an {@link Optional} containing the {@link Owner} if found. If
-	 * no {@link Owner} is found with the provided id, it will return an empty
-	 * {@link Optional}.
-	 * </p>
-	 * @param id the id to search for
-	 * @return an {@link Optional} containing the {@link Owner} if found, or an empty
-	 * {@link Optional} if not found.
-	 * @throws IllegalArgumentException if the id is null (assuming null is not a valid
-	 * input for id)
-	 */
-	Optional<Owner> findById(Integer id);
+	public PanacheQuery<Owner> findByLastNameStartingWith(String lastName) {
+		return find("lastName like ?1", lastName + "%");
+	}
 
 }

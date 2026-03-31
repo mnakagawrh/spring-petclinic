@@ -15,26 +15,27 @@
  */
 package org.springframework.samples.petclinic.owner;
 
-import org.springframework.format.Formatter;
-import org.springframework.stereotype.Component;
-
-import java.text.ParseException;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.ws.rs.ext.ParamConverter;
+import jakarta.ws.rs.ext.ParamConverterProvider;
+import jakarta.ws.rs.ext.Provider;
+import java.lang.annotation.Annotation;
+import java.lang.reflect.Type;
 import java.util.Collection;
-import java.util.Locale;
 import java.util.Objects;
 
 /**
- * Instructs Spring MVC on how to parse and print elements of type 'PetType'. Starting
- * from Spring 3.0, Formatters have come as an improvement in comparison to legacy
- * PropertyEditors. See the following links for more details: - The Spring ref doc:
- * https://docs.spring.io/spring-framework/docs/current/spring-framework-reference/core.html#format
+ * Instructs JAX-RS on how to parse and print elements of type 'PetType'.
+ * It provides a ParamConverter for PetType, allowing it to be used directly
+ * in JAX-RS resource method parameters (e.g., @QueryParam, @PathParam).
  *
  * @author Mark Fisher
  * @author Juergen Hoeller
  * @author Michael Isvy
  */
-@Component
-public class PetTypeFormatter implements Formatter<PetType> {
+@Provider
+@ApplicationScoped
+public class PetTypeFormatter implements ParamConverterProvider {
 
 	private final PetTypeRepository types;
 
@@ -43,20 +44,36 @@ public class PetTypeFormatter implements Formatter<PetType> {
 	}
 
 	@Override
-	public String print(PetType petType, Locale locale) {
-		String name = petType.getName();
-		return name != null ? name : "<null>";
-	}
-
-	@Override
-	public PetType parse(String text, Locale locale) throws ParseException {
-		Collection<PetType> findPetTypes = this.types.findPetTypes();
-		for (PetType type : findPetTypes) {
-			if (Objects.equals(type.getName(), text)) {
-				return type;
-			}
+	@SuppressWarnings("unchecked")
+	public <T> ParamConverter<T> getConverter(Class<T> rawType, Type genericType, Annotation[] annotations) {
+		if (!rawType.equals(PetType.class)) {
+			return null; // We are not interested in this type
 		}
-		throw new ParseException("type not found: " + text, 0);
+
+		return (ParamConverter<T>) new ParamConverter<PetType>() {
+			@Override
+			public PetType fromString(String value) {
+				if (value == null || value.isEmpty()) {
+					return null;
+				}
+				Collection<PetType> findPetTypes = PetTypeFormatter.this.types.findPetTypes();
+				for (PetType type : findPetTypes) {
+					if (Objects.equals(type.getName(), value)) {
+						return type;
+					}
+				}
+				throw new IllegalArgumentException("type not found: " + value);
+			}
+
+			@Override
+			public String toString(PetType value) {
+				if (value == null) {
+					return null;
+				}
+				String name = value.getName();
+				return name != null ? name : "<null>";
+			}
+		};
 	}
 
 }

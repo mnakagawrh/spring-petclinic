@@ -1,53 +1,15 @@
 /*
- * Copyright 2012-2025 the original author or authors.
+ * This file should be deleted.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * In Quarkus, cache configuration is not done programmatically in a dedicated
+ * Java class like this. Instead, it is handled by:
+ * 1. Adding the `quarkus-cache` extension to the pom.xml.
+ * 2. Configuring caches declaratively in `application.properties`.
+ *    For example:
+ *    quarkus.cache.caffeine."vets".maximum-size=100
+ *    quarkus.cache.caffeine."vets".expire-after-write=60s
+ * 3. Applying cache annotations like `@io.quarkus.cache.CacheResult(cacheName = "vets")`
+ *    directly to the methods that need to be cached.
  *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * This Spring-specific configuration class is no longer required.
  */
-
-package org.springframework.samples.petclinic.system;
-
-import org.springframework.boot.cache.autoconfigure.JCacheManagerCustomizer;
-import org.springframework.cache.annotation.EnableCaching;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-
-import javax.cache.configuration.MutableConfiguration;
-
-/**
- * Cache configuration intended for caches providing the JCache API. This configuration
- * creates the used cache for the application and enables statistics that become
- * accessible via JMX.
- */
-@Configuration(proxyBeanMethods = false)
-@EnableCaching
-class CacheConfiguration {
-
-	@Bean
-	public JCacheManagerCustomizer petclinicCacheConfigurationCustomizer() {
-		return cm -> cm.createCache("vets", cacheConfiguration());
-	}
-
-	/**
-	 * Create a simple configuration that enable statistics via the JCache programmatic
-	 * configuration API.
-	 * <p>
-	 * Within the configuration object that is provided by the JCache API standard, there
-	 * is only a very limited set of configuration options. The really relevant
-	 * configuration options (like the size limit) must be set via a configuration
-	 * mechanism that is provided by the selected JCache implementation.
-	 */
-	private javax.cache.configuration.Configuration<Object, Object> cacheConfiguration() {
-		return new MutableConfiguration<>().setStatisticsEnabled(true);
-	}
-
-}

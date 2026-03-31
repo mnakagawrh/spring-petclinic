@@ -1,60 +1,85 @@
 package org.springframework.samples.petclinic.system;
 
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.web.servlet.LocaleResolver;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
-import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
-import org.springframework.web.servlet.i18n.SessionLocaleResolver;
+import io.vertx.ext.web.RoutingContext;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.container.ContainerRequestFilter;
+import jakarta.ws.rs.ext.Provider;
 
+import java.io.IOException;
 import java.util.Locale;
 
 /**
- * Configures internationalization (i18n) support for the application.
+ * JAX-RS filter to manage locale settings, replacing Spring MVC's WebConfiguration.
  *
  * <p>
- * Handles loading language-specific messages, tracking the user's language, and allowing
- * language changes via the URL parameter (e.g., <code>?lang=de</code>).
+ * This filter intercepts incoming requests to determine and set the user's locale. It
+ * replicates the behavior of the original Spring configuration:
+ * </p>
+ * <ul>
+ * <li>Allows changing the locale via a "lang" query parameter (e.g.,
+ * <code>?lang=de</code>).</li>
+ * <li>Stores the chosen locale in the HTTP session to persist it across
+ * requests.</li>
+ * <li>If no locale is specified in the parameter or session, it falls back to the
+ * 'Accept-Language' header.</li>
+ * <li>Defaults to English if no other locale can be determined.</li>
+ * </ul>
+ * <p>
+ * This class replaces the previous `WebMvcConfigurer` based setup with a standard JAX-RS
+ * and CDI approach.
  * </p>
  *
  * @author Anuj Ashok Potdar
+ * @author Quarkus Migration Assistant
  */
-@Configuration
-@SuppressWarnings("unused")
-public class WebConfiguration implements WebMvcConfigurer {
+@Provider // Registers this filter with JAX-RS
+@ApplicationScoped // Manages the lifecycle of this filter as a CDI bean
+public class WebConfiguration implements ContainerRequestFilter {
 
-	/**
-	 * Uses session storage to remember the user’s language setting across requests.
-	 * Defaults to English if nothing is specified.
-	 * @return session-based {@link LocaleResolver}
-	 */
-	@Bean
-	public LocaleResolver localeResolver() {
-		SessionLocaleResolver resolver = new SessionLocaleResolver();
-		resolver.setDefaultLocale(Locale.ENGLISH);
-		return resolver;
-	}
+	private static final String LOCALE_SESSION_ATTRIBUTE = "locale";
 
-	/**
-	 * Allows the app to switch languages using a URL parameter like
-	 * <code>?lang=es</code>.
-	 * @return a {@link LocaleChangeInterceptor} that handles the change
-	 */
-	@Bean
-	public LocaleChangeInterceptor localeChangeInterceptor() {
-		LocaleChangeInterceptor interceptor = new LocaleChangeInterceptor();
-		interceptor.setParamName("lang");
-		return interceptor;
-	}
+	private static final String LANG_PARAM = "lang";
 
-	/**
-	 * Registers the locale change interceptor so it can run on each request.
-	 * @param registry where interceptors are added
-	 */
+	// In RESTEasy Reactive, we can inject the Vert.x RoutingContext to access the
+	// session.
+	@Inject
+	RoutingContext routingContext;
+
 	@Override
-	public void addInterceptors(InterceptorRegistry registry) {
-		registry.addInterceptor(localeChangeInterceptor());
+	public void filter(ContainerRequestContext requestContext) throws IOException {
+		String langParam = routingContext.request().getParam(LANG_PARAM);
+		Locale locale = null;
+
+		// 1. Check for 'lang' query parameter
+		if (langParam != null && !langParam.isEmpty()) {
+			locale = Locale.forLanguageTag(langParam);
+			// Store in session for subsequent requests
+			routingContext.session().put(LOCALE_SESSION_ATTRIBUTE, locale);
+		}
+		else {
+			// 2. Check for locale in session
+			if (routingContext.session() != null) {
+				locale = routingContext.session().get(LOCALE_SESSION_ATTRIBUTE);
+			}
+		}
+
+		// 3. Fallback to Accept-Language header if still null
+		if (locale == null) {
+			if (!requestContext.getAcceptableLanguages().isEmpty()) {
+				locale = requestContext.getAcceptableLanguages().get(0);
+			}
+		}
+
+		// 4. Fallback to default locale
+		if (locale == null) {
+			locale = Locale.ENGLISH;
+		}
+
+		// Store the determined locale in a request property for use in the application
+		// JAX-RS resources can access this by accessing the request context.
+		requestContext.setProperty(LOCALE_SESSION_ATTRIBUTE, locale);
 	}
 
 }
