@@ -1,25 +1,49 @@
-<!DOCTYPE html>
+{#include fragments/base menu='owners'}
+  {#title}PetClinic :: Owner{/title}
 
-<html xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::body},'owners')}">
-
-<body>
-
-  <h2 th:text="#{owner}">Owner</h2>
-  <form th:object="${owner}" class="form-horizontal" id="add-owner-form" method="post">
+  <h2>Owner</h2>
+  <form class="form-horizontal" id="add-owner-form" method="post">
+    <input type="hidden" name="id" value="{owner.id ?: ''}"/>
     <div class="form-group has-feedback">
-      <input th:replace="~{fragments/inputField :: input (#{firstName}, 'firstName', 'text')}" />
-      <input th:replace="~{fragments/inputField :: input (#{lastName}, 'lastName', 'text')}" />
-      <input th:replace="~{fragments/inputField :: input (#{address}, 'address', 'text')}" />
-      <input th:replace="~{fragments/inputField :: input (#{city}, 'city', 'text')}" />
-      <input th:replace="~{fragments/inputField :: input (#{telephone}, 'telephone', 'text')}" />
+      <div class="form-group">
+        <label class="col-sm-2 control-label" for="firstName">First Name</label>
+        <div class="col-sm-10">
+          <input class="form-control" id="firstName" name="firstName" size="30" maxlength="80" value="{owner.firstName ?: ''}"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="col-sm-2 control-label" for="lastName">Last Name</label>
+        <div class="col-sm-10">
+          <input class="form-control" id="lastName" name="lastName" size="30" maxlength="80" value="{owner.lastName ?: ''}"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="col-sm-2 control-label" for="address">Address</label>
+        <div class="col-sm-10">
+          <input class="form-control" id="address" name="address" size="30" maxlength="80" value="{owner.address ?: ''}"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="col-sm-2 control-label" for="city">City</label>
+        <div class="col-sm-10">
+          <input class="form-control" id="city" name="city" size="30" maxlength="80" value="{owner.city ?: ''}"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="col-sm-2 control-label" for="telephone">Telephone</label>
+        <div class="col-sm-10">
+          <input class="form-control" id="telephone" name="telephone" size="30" maxlength="80" value="{owner.telephone ?: ''}"/>
+        </div>
+      </div>
     </div>
     <div class="form-group">
       <div class="col-sm-offset-2 col-sm-10">
-        <button th:with="text=${owner['new']} ? #{addOwner} : #{updateOwner}" class="btn btn-primary" type="submit"
-          th:text="${text}">Add Owner</button>
+        {#if owner.id == null}
+          <button class="btn btn-primary" type="submit">Add Owner</button>
+        {#else}
+          <button class="btn btn-primary" type="submit">Update Owner</button>
+        {/if}
       </div>
     </div>
   </form>
-</body>
-
-</html>
+{/include}

@@ -17,6 +17,7 @@ package org.springframework.samples.petclinic.owner;
 
 import java.net.URI;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import io.quarkus.hibernate.orm.panache.PanacheQuery;
 import io.quarkus.panache.common.Page;
@@ -127,8 +128,10 @@ class OwnerController {
 
 		// multiple owners found
 		long totalPages = ownersQuery.pageCount();
+		List<Integer> pageNumbers = IntStream.rangeClosed(1, (int) totalPages).boxed().toList();
 		TemplateInstance template = this.ownersList.data("currentPage", page)
 			.data("totalPages", totalPages)
+			.data("pageNumbers", pageNumbers)
 			.data("totalItems", ownersCount)
 			.data("listOwners", ownersList)
 			.data("owner", owner);

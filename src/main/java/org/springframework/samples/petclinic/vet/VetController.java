@@ -28,6 +28,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * @author Juergen Hoeller
@@ -59,9 +60,14 @@ class VetController {
 		int pageSize = 5;
 		PanacheQuery<Vet> paginatedQuery = vetRepository.findAll().page(page - 1, pageSize);
 		List<Vet> listVets = paginatedQuery.list();
+		int totalPages = (int) paginatedQuery.pageCount();
+		List<Integer> pageNumbers = totalPages > 0
+				? IntStream.rangeClosed(1, totalPages).boxed().toList()
+				: List.of();
 
 		return vetListTemplate.data("currentPage", page)
-			.data("totalPages", paginatedQuery.pageCount())
+			.data("totalPages", totalPages)
+			.data("pageNumbers", pageNumbers)
 			.data("totalItems", paginatedQuery.count())
 			.data("listVets", listVets);
 	}

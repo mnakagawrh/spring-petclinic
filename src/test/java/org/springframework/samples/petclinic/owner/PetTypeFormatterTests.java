@@ -19,27 +19,23 @@ package org.springframework.samples.petclinic.owner;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-import java.text.ParseException;
+import java.lang.annotation.Annotation;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
-import java.util.Locale;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledInNativeImage;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import jakarta.ws.rs.ext.ParamConverter;
+
 /**
- * Test class for {@link PetTypeFormatter}
- *
- * @author Colin But
+ * Tests for {@link PetTypeFormatter} as a JAX-RS {@link jakarta.ws.rs.ext.ParamConverterProvider}.
  */
 @ExtendWith(MockitoExtension.class)
-@DisabledInNativeImage
 class PetTypeFormatterTests {
 
 	@Mock
@@ -52,33 +48,32 @@ class PetTypeFormatterTests {
 		this.petTypeFormatter = new PetTypeFormatter(types);
 	}
 
+	@SuppressWarnings("unchecked")
+	private ParamConverter<PetType> converter() {
+		return (ParamConverter<PetType>) petTypeFormatter.getConverter(PetType.class, PetType.class, new Annotation[0]);
+	}
+
 	@Test
-	void testPrint() {
+	void toStringPrintsName() {
 		PetType petType = new PetType();
 		petType.setName("Hamster");
-		String petTypeName = this.petTypeFormatter.print(petType, Locale.ENGLISH);
+		String petTypeName = converter().toString(petType);
 		assertThat(petTypeName).isEqualTo("Hamster");
 	}
 
 	@Test
-	void shouldParse() throws ParseException {
+	void shouldParse() {
 		given(types.findPetTypes()).willReturn(makePetTypes());
-		PetType petType = petTypeFormatter.parse("Bird", Locale.ENGLISH);
+		PetType petType = converter().fromString("Bird");
 		assertThat(petType.getName()).isEqualTo("Bird");
 	}
 
 	@Test
-	void shouldThrowParseException() {
+	void shouldThrowWhenUnknown() {
 		given(types.findPetTypes()).willReturn(makePetTypes());
-		Assertions.assertThrows(ParseException.class, () -> {
-			petTypeFormatter.parse("Fish", Locale.ENGLISH);
-		});
+		Assertions.assertThrows(IllegalArgumentException.class, () -> converter().fromString("Fish"));
 	}
 
-	/**
-	 * Helper method to produce some sample pet types just for test purpose
-	 * @return {@link Collection} of {@link PetType}
-	 */
 	private List<PetType> makePetTypes() {
 		List<PetType> petTypes = new ArrayList<>();
 		petTypes.add(new PetType() {

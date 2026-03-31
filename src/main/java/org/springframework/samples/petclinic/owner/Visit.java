@@ -26,6 +26,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.FormParam;
 
 /**
  * Simple JavaBean domain object representing a visit.
@@ -40,9 +41,11 @@ public class Visit extends BaseEntity {
 	@Column(name = "visit_date")
 	@JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
 	@NotNull
+	@FormParam("date")
 	private LocalDate date;
 
 	@NotBlank
+	@FormParam("description")
 	private String description;
 
 	/**

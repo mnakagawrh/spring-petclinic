@@ -34,6 +34,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Past;
+import jakarta.ws.rs.FormParam;
 
 /**
  * Simple business object representing a pet.
@@ -50,10 +51,12 @@ public class Pet extends NamedEntity {
 	@Column
 	@JsonFormat(pattern = "yyyy-MM-dd")
 	@Past
+	@FormParam("birthDate")
 	private LocalDate birthDate;
 
 	@ManyToOne
 	@JoinColumn(name = "type_id")
+	@FormParam("type")
 	private PetType type;
 
 	@OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)

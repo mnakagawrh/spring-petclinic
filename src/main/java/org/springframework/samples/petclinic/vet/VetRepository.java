@@ -18,6 +18,8 @@ package org.springframework.samples.petclinic.vet;
 import io.quarkus.cache.CacheResult;
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 
+import jakarta.enterprise.context.ApplicationScoped;
+
 import java.util.List;
 
 /**
@@ -25,17 +27,17 @@ import java.util.List;
  *
  * @author Ken Krebs
  * @author Juergen Hoeller
- * @author Sam Brannen
  * @author Michael Isvy
  */
-public interface VetRepository extends PanacheRepositoryBase<Vet, Integer> {
+@ApplicationScoped
+public class VetRepository implements PanacheRepositoryBase<Vet, Integer> {
 
 	/**
 	 * Retrieve all <code>Vet</code>s from the data store. The result is cached.
 	 * @return a <code>List</code> of <code>Vet</code>s
 	 */
 	@CacheResult(cacheName = "vets")
-	default List<Vet> findVets() {
+	public List<Vet> findVets() {
 		return listAll();
 	}
 

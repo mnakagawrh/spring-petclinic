@@ -21,6 +21,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.MappedSuperclass;
+import jakarta.ws.rs.FormParam;
 
 /**
  * Simple JavaBean domain object with an id property. Used as a base class for objects
@@ -34,6 +35,7 @@ public class BaseEntity implements Serializable {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	@FormParam("id")
 	private Integer id;
 
 	public Integer getId() {

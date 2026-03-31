@@ -54,8 +54,6 @@ class PetController {
 	@CheckedTemplate(basePath = "pets")
 	public static class Templates {
 
-		public static native TemplateInstance createOrUpdatePetForm(Owner owner, Pet pet, Collection<PetType> types);
-
 		public static native TemplateInstance createOrUpdatePetForm(Owner owner, Pet pet, Collection<PetType> types,
 				Map<String, String> errors);
 
@@ -88,7 +86,7 @@ class PetController {
 		Owner owner = findOwner(ownerId);
 		Pet pet = new Pet();
 		owner.addPet(pet);
-		TemplateInstance template = Templates.createOrUpdatePetForm(owner, pet, populatePetTypes());
+		TemplateInstance template = Templates.createOrUpdatePetForm(owner, pet, populatePetTypes(), Map.of());
 		return Response.ok(template).build();
 	}
 
@@ -127,7 +125,7 @@ class PetController {
 		if (pet == null) {
 			throw new WebApplicationException("Pet not found with id: " + petId, Response.Status.NOT_FOUND);
 		}
-		TemplateInstance template = Templates.createOrUpdatePetForm(owner, pet, populatePetTypes());
+		TemplateInstance template = Templates.createOrUpdatePetForm(owner, pet, populatePetTypes(), Map.of());
 		return Response.ok(template).build();
 	}
 

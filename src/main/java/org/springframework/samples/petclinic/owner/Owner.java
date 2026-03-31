@@ -31,6 +31,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.ws.rs.FormParam;
 
 /**
  * Simple JavaBean domain object representing an owner.
@@ -48,15 +49,18 @@ public class Owner extends Person {
 
 	@Column
 	@NotBlank
+	@FormParam("address")
 	private String address;
 
 	@Column
 	@NotBlank
+	@FormParam("city")
 	private String city;
 
 	@Column
 	@NotBlank
 	@Pattern(regexp = "\\d{10}", message = "{telephone.invalid}")
+	@FormParam("telephone")
 	private String telephone;
 
 	@OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
